@@ -22,10 +22,8 @@ function App() {
  <Route index element={<HomePage />} />
  <Route path="vendor/:id" element={<VendorPage />} />
  <Route path="login" element={<LoginPage />} /> {import.meta.env.DEV && <Route path="seed" element={<SeedPage />} />}
- {/* TODO: add back once src/pages/RegisterPage.jsx exists (and import it above)
- <Route path="register" element={<RegisterPage />} /> */}
- {/* Everything inside ProtectedRoute needs a signed-in user */}
  <Route path="register" element={<RegisterPage />} />
+ {/* Everything inside ProtectedRoute needs a signed-in user */}
  <Route element={<ProtectedRoute />}>
  <Route path="cart" element={<CartPage />} />
  <Route path="orders" element={<OrdersPage />} />
