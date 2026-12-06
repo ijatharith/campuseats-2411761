@@ -1,8 +1,14 @@
 import { Link } from 'react-router'
-import { useCart } from '../hooks/useCart.js'
+import { useMyOrders } from '../hooks/useMyOrders.js'
+import { Loading, ErrorMessage } from '../components/Status.jsx'
+import OrderStatus from '../components/OrderStatus.jsx'
+import OrderActions from '../components/OrderActions.jsx'
 
 function OrdersPage() {
-  const { orders } = useCart()
+  const { orders, loading, error } = useMyOrders() // replaces useCart().orders
+
+  if (loading) return <Loading />
+  if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
 
   if (orders.length === 0) {
     return (
@@ -15,23 +21,18 @@ function OrdersPage() {
   return (
     <section>
       <h2>My orders</h2>
+      <p className="muted">Status updates appear here live.</p>
       <ul className="order-list">
         {orders.map((order) => (
           <li key={order.id} className="card">
-            <div className="row">
-              <h3>Order #{order.id.slice(-5)}</h3>
-              <strong>RM {order.total.toFixed(2)}</strong>
-            </div>
+            <p className="cart-name">{order.vendorName} · pickup {order.pickupTime}</p>
+            <p className="muted">{order.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</p>
             <p className="muted">
-              {order.name} · Mahallah {order.mahallah} · pickup at {order.pickupTime}
+              Placed {order.createdAt ? order.createdAt.toDate().toLocaleString('en-MY') : 'just now'}
             </p>
-            <ul>
-              {order.items.map((line) => (
-                <li key={line.item.id}>
-                  {line.qty} × {line.item.name}
-                </li>
-              ))}
-            </ul>
+            <p className="price">RM {order.total.toFixed(2)}</p>
+            <OrderStatus status={order.status} />
+            {order.status === 'Received' && <OrderActions order={order} />}
           </li>
         ))}
       </ul>
