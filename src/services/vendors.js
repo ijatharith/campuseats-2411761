@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, where, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase.js'
 
 // Every subscribe function returns an unsubscribe function for useEffect cleanup.
@@ -17,10 +17,16 @@ export function subscribeToVendor(vendorId, onData, onError) {
  )
 }
 // Menus are a subcollection: vendors/{vendorId}/menu/{itemId}
-export function subscribeToMenu(vendorId, onData, onError) {
+// Personal feature (digit 1): the category filter runs IN the Firestore query.
+// 'All' (or no category) drops the where() and listens to the whole menu.
+export function subscribeToMenu(vendorId, category, onData, onError) {
  // TODO 1: copy subscribeToVendors, but listen to collection(db, 'vendors', vendorId, 'menu')
+ const menuRef = collection(db, 'vendors', vendorId, 'menu')
+ const q = category && category !== 'All'
+ ? query(menuRef, where('category', '==', category))
+ : menuRef
  return onSnapshot(
- collection(db, 'vendors', vendorId, 'menu'),
+ q,
  (snapshot) => onData(snapshot.docs.map((d) => ({ id: d.id, vendorId, ...d.data() }))),
  onError,
  )
@@ -30,7 +36,10 @@ export function subscribeToMenu(vendorId, onData, onError) {
 export async function seedDemoData(vendors) {
  const batch = writeBatch(db)
  for (const { menu, id, ...vendor } of vendors) {
- batch.set(doc(db, 'vendors', id), vendor)
+ // categories is stored on the vendor so the filter chips still show every
+ // category even when the menu query only returns one of them.
+ const categories = [...new Set(menu.map((item) => item.category))]
+ batch.set(doc(db, 'vendors', id), { ...vendor, categories })
  for (const { id: itemId, ...item } of menu) {
  batch.set(doc(db, 'vendors', id, 'menu', itemId), item)
  }
