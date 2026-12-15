@@ -18,6 +18,8 @@ export async function placeOrders(user, cart, details) {
             pickupTime: details.pickupTime,
             vendorId,
             vendorName: lines[0].item.vendorName,
+            // Week 7: the shop owner's uid, so the vendor can query their orders
+            vendorOwnerUid: lines[0].item.vendorOwnerUid ?? null,
             items: lines.map(({ item, qty }) => ({
                 itemId: item.id, name: item.name, price:
                     item.price, qty
@@ -55,3 +57,14 @@ export function subscribeToMyOrders(uid, onData, onError) {
         onError,
     )
 }
+
+export const STATUSES = ['Received', 'Preparing', 'Ready', 'Collected']
+
+// Week 7: a vendor's incoming orders (vendorOwnerUid is set in placeOrders)
+export function subscribeToVendorOrders(ownerUid, onData, onError) {
+ const q = query(collection(db, 'orders'), where('vendorOwnerUid', '==', ownerUid))
+ return onSnapshot(q, (s) => onData(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
+onError)
+}
+export const updateOrderStatus = (orderId, status) => updateDoc(doc(db, 'orders',
+orderId), { status })

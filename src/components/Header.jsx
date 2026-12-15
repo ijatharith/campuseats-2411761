@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth.js'
 
 function Header() {
   const { count } = useCart()
-  const { user, logout } = useAuth()
+  const { user, role, logout } = useAuth()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -24,9 +24,13 @@ function Header() {
         <NavLink to="/cart">
           Cart <span className="badge">{count}</span>
         </NavLink>
+        {/* Week 7: role links (UI only; firestore.rules is the real lock) */}
+        {role === 'vendor' && <NavLink to="/dashboard">Dashboard</NavLink>}
+        {role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+        {role === 'student' && <NavLink to="/become-vendor">Sell food</NavLink>}
         {user ? (
           <>
-            <span className="user-name">Hi, {user.displayName || user.email}</span>
+            <span className="user-name">Hi, {user.displayName || user.email}{role && ` (${role})`}</span>
             <button type="button" className="link" onClick={handleLogout}>Log out</button>
           </>
         ) : (

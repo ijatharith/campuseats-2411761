@@ -47,3 +47,42 @@ Answer each question in 4–8 sentences, in your own words.
 - **"Cannot read properties of undefined (reading 'menu')" on the vendor page.** Cause: my old `MenuList` expects a `vendor` prop, but VendorPage passed `items`. Fix: pass the props `MenuList` actually uses.
 - **"useAuth is not defined" on the cart page, and the old order code still running.** Cause: missing imports, and my Week 4 `handlePlaceOrder` was still below the new one with the same name, so it replaced it. Fix: added the imports and deleted the old function.
 - **Cancel order would not delete.** Cause: `deleteDoc(db, 'orders', orderId)`; `deleteDoc` needs a document reference. Fix: `deleteDoc(doc(db, 'orders', orderId))`.
+
+# Week 7
+
+Answer each question in 4–8 sentences, in your own words.
+
+1. Copy one rule from your firestore.rules (the order or the menu rule) and explain it line by line: who is allowed, and which condition stops everyone else.
+
+   ```
+   allow create: if signedIn()
+     && request.resource.data.studentUid == request.auth.uid
+     && request.resource.data.status == 'Received'
+     && request.resource.data.vendorOwnerUid == vendorOwner(request.resource.data.vendorId);
+   ```
+
+   This is my order `create` rule (TODO 4), and all four lines must be true. `signedIn()` checks `request.auth != null`, so a visitor who is not logged in cannot place an order at all. The second line compares the `studentUid` written in the new order (`request.resource.data`) with the uid Firebase Auth proved for this request, so I cannot place an order in another student's name. The third line makes every order start as `'Received'`, which stops a student from creating an order that already says `'Ready'` or `'Collected'`. The last line uses my `vendorOwner()` function to `get()` the shop document and compares its real `ownerUid` with the `vendorOwnerUid` on the order. Without it, a student could write any uid there and send the order to the wrong dashboard, because `VendorOrders` queries `where('vendorOwnerUid', '==', uid)`. So the only person allowed is a signed-in student creating a fresh order for themselves, pointed at the shop's real owner. If any line is false the whole write is rejected with `permission-denied`.
+
+2. For users, vendors, menu and orders: who can read and who can write each one, according to your rules?
+
+   | Collection | Who can read | Who can write |
+   |---|---|---|
+   | `users/{uid}` | that user, or an admin | **create**: only yourself, and only with `role: 'student'`. **update**: yourself without changing `role`, or an admin (who can change it). **delete**: admin |
+   | `vendors/{id}` | anyone if `approved == true` (even logged out); the owner sees their own pending shop; admin sees all | **create**: a signed-in user for themselves with `approved: false`, or an admin. **update**: the owner, but not `approved` or `ownerUid`; or an admin. **delete**: admin |
+   | `vendors/{id}/menu/{item}` | anyone | only the shop's owner (`vendorOwner(vendorId) == request.auth.uid`) or an admin |
+   | `orders/{id}` | the student who placed it, the shop's owner (`vendorOwnerUid`), or an admin | **create**: the student, as in Q1. **update**: the owner may change only `status`; the student may change only `pickupTime` while it is `'Received'`. **delete**: the student while it is `'Received'` |
+
+   The pattern is that reading is wide for public things (approved shops and menus, so guests can browse) and narrow for private things (profiles and orders). Writing always needs the right uid or the admin role, and the role itself lives in `users/{uid}`, which a student cannot change. Approving a shop is admin-only because a vendor cannot change `approved` on their own shop. Admins can read every order but my rules do not let them change or delete one.
+
+3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
+
+   React only runs in the student's own browser, so they control it completely. `RoleRoute` and the role links in `Header` only decide what my code draws: a student who opens `/dashboard` sees "This page is for vendor accounts", but nothing stops them pressing F12 and calling `updateDoc(doc(db, 'vendors', id, 'menu', itemId), { price: 1 })` from the console. The Firebase SDK then sends that request straight to Firestore with their real login token, and my React code is never asked. What actually stops it is `firestore.rules`, which Google checks on its own servers for every single request, whatever app or console it came from. My menu rule allows a write only if `isAdmin()` or `vendorOwner(vendorId) == request.auth.uid`, and `request.auth.uid` comes from the verified token, so a student cannot fake it. Because the student's uid is not the shop's `ownerUid`, the write fails with `permission-denied`. I showed this in the Rules Playground (`fig-2-2-playground-denied.png`: a student update on a menu price is denied), and the same rule protects `category` for my personal feature (`fig-3-2-feature-rule.png`). Hiding buttons keeps the UI tidy; the rules are the lock.
+
+## Bugs I hit this week (M2 section 4.3)
+
+- **No `users` collection in Firestore.** Cause: I typed the new AuthProvider code into my old `campuseats-week5-starter` folder, pasted after the component's closing `}`, while my real `campuseats` AuthProvider never called `ensureUserProfile`. Fix: put the new effect and `profile`/`role` inside the AuthProvider of the right project.
+- **Blank page after B2.** Cause: `subscribeToVendors` was declared twice in `vendors.js` (old and new), which is a syntax error. Fix: deleted the old one.
+- **Syntax error in `orders.js`.** Cause: I wrote `batch.set(vendorOwnerUid: ...)` as its own line. Fix: `vendorOwnerUid` is one more field inside the existing `batch.set(ref, { ... })`.
+- **Lines broken by copying from the PDF.** `'Fill in all three fields.'` in BecomeVendorPage and `${i.name}` in VendorOrders were split over two lines; the second still ran but showed "1× $ {i.name}" on the dashboard. The same thing broke `firestore.rules`. Fix: joined the lines.
+- **Dashboard menu would crash.** Cause: my `subscribeToMenu` takes `(vendorId, category, ...)` since Week 6, but the sheet's MenuManager passed only `[vendorId]`. Fix: `[vendorId, 'All']`.
+- **Role pages broke.** Cause: `RoleRoute` imported `useAuth` from the starter folder (a different context, so `role` was always empty) and used `s.includes`; Header had `useAuth()` and the links above the component. Fix: correct imports, `roles.includes(role)`, and everything inside the components.
