@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 function MenuItem({ item, canOrder, onAdd }) {
   return (
     <li className="card menu-item">
@@ -15,4 +17,5 @@ function MenuItem({ item, canOrder, onAdd }) {
   )
 }
 
-export default MenuItem
+// Week 8: memo skips re-rendering when item, canOrder and onAdd are the same as last time.
+export default memo(MenuItem)

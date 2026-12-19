@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import MenuList from '../components/MenuList.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
@@ -32,16 +33,22 @@ function VendorPage() {
     setSearchParams(c === 'All' ? {} : { cat: c })
   }
 
+  // Each cart line must know its vendor, so orders can be split per vendor.
+  // Week 7: also carry the shop owner's uid, so the order gets vendorOwnerUid.
+  // Week 8: useMemo keeps the SAME item objects until the menu or vendor changes,
+  // so memo(MenuItem) can skip re-rendering when only the cart changes.
+  // (It must sit above the early returns: hooks run in the same order every render.)
+  const items = useMemo(
+    () => menu.map((item) => ({ ...item, vendorName: vendor?.name, vendorOwnerUid: vendor?.ownerUid ?? null })),
+    [menu, vendor],
+  )
+
   if (loading) return <Loading />
   if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
   if (!vendor) return <p>Vendor not found. <Link to="/">Back to vendors</Link></p>
 
   // Chips come from the vendor document, not the menu: the menu is already filtered.
   const categories = ['All', ...(vendor.categories ?? [])]
-
-  // Each cart line must know its vendor, so orders can be split per vendor.
-  // Week 7: also carry the shop owner's uid, so the order gets vendorOwnerUid.
-  const items = menu.map((item) => ({ ...item, vendorName: vendor.name, vendorOwnerUid: vendor.ownerUid ?? null }))
 
   return (
     <section>

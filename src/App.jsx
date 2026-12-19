@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router'
 import { AuthProvider } from './context/authProvider.jsx'
 import CartProvider from './context/CartProvider.jsx'
@@ -11,10 +12,14 @@ import CartPage from './pages/CartPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
-import SeedPage from './pages/SeedPage.jsx'
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
-import DashboardPage from './pages/DashboardPage.jsx'
-import AdminPage from './pages/AdminPage.jsx'
+
+// Week 8: rarely used pages load only when someone opens them, as separate files.
+// Students never download vendor, admin or seed code. Layout's <Suspense> shows
+// <Loading /> while one downloads.
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'))
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const SeedPage = lazy(() => import('./pages/SeedPage.jsx'))
 
 function App() {
   return (
