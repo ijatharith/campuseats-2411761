@@ -15,4 +15,17 @@ describe('validateCheckout', () => {
         const errors = validateCheckout({ name: 'Aisyah', mahallah: 'Aminah', pickupTime: '23:15' })
         expect(errors.pickupTime).toMatch(/between/)
     })
+
+    // Edge cases: the exact opening and closing times must still be allowed.
+    // Catches a shop opening later by mistake (07:00 → 09:00) or < turned into <=.
+    it('accepts the first and last pickup times of the day', () => {
+        const order = { name: 'Aisyah', mahallah: 'Aminah' }
+        expect(validateCheckout({ ...order, pickupTime: '07:00' })).toEqual({})
+        expect(validateCheckout({ ...order, pickupTime: '22:00' })).toEqual({})
+    })
+
+    it('rejects a pickup time before opening', () => {
+        const errors = validateCheckout({ name: 'Aisyah', mahallah: 'Aminah', pickupTime: '06:30' })
+        expect(errors.pickupTime).toMatch(/between/)
+    })
 })
